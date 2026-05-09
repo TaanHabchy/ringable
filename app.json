@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Ringable",
+    "slug": "ringable",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "ringable",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.sharbelhabchy.ringable",
+      "buildNumber": "2",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.sharbelhabchy.ringable",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#f7f4ee"
+      }
+    },
+    "description": "See which friends are open to a phone call.",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f7f4ee"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fdf41885-c2f2-43dc-9ecd-379157c174e1"
+      }
+    },
+    "owner": "sharbelhabchy"
+  }
+}

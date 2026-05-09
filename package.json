@@ -1,0 +1,29 @@
+{
+  "name": "ringable",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "build:ios": "eas build --platform ios --profile production",
+    "submit:ios": "eas submit --platform ios --profile production",
+    "build:ios:preview": "eas build --platform ios --profile preview"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.105.4",
+    "expo": "~55.0.0",
+    "expo-sqlite": "~55.0.15",
+    "react": "19.2.0",
+    "react-native": "^0.83.6",
+    "react-native-url-polyfill": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "devDependencies": {
+    "eas-cli": "^16.26.0"
+  }
+}

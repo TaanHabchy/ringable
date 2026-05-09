@@ -1,30 +1,36 @@
-# Ringable Prototype
+# Ringable
 
-A mobile-first prototype for a lightweight app that shows which friends are open to hopping on a phone call.
+Ringable is an Expo prototype for adding friends by phone number and syncing them to Supabase.
 
-## What is included
+## Supabase setup
 
-- Contact sync prompt and matched-contact state
-- Available / unavailable status toggle
-- Available, favorites, and all-friends filters
-- Search, favorite toggles, and call buttons
-- Privacy settings dialog for the earliest trust model
-
-## Open locally
-
-Open `index.html` in a browser, or run a static server from this folder:
+1. Create a Supabase project.
+2. Open the Supabase SQL editor and run `supabase/schema.sql`.
+3. Copy `.env.example` to `.env`.
+4. Fill in:
 
 ```sh
-npx serve .
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-or-anon-key
 ```
 
-## Product shape
+Expo only exposes environment variables prefixed with `EXPO_PUBLIC_`.
 
-The app should stay intentionally narrow:
+## Run
 
-- Users sync contacts and see only matched Ringable users.
-- Availability is visible only to approved contacts.
-- Availability should expire automatically so the status stays trustworthy.
-- Calls still happen through the native phone app at first.
+```sh
+npm install
+npx expo start
+```
 
-Good next build step: move this prototype into Expo React Native and wire contacts through `expo-contacts`.
+For native-device testing without Expo Go, build a development app:
+
+```sh
+npx expo run:ios --device
+# or
+npx expo run:android --device
+```
+
+## Backend note
+
+The current schema uses prototype-only public RLS policies because the app does not have auth yet. Before production, add Supabase Auth and replace the `device_id` field with authenticated `user_id` ownership policies.

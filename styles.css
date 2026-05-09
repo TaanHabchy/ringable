@@ -29,7 +29,8 @@ body {
 }
 
 button,
-input {
+input,
+a {
   font: inherit;
 }
 
@@ -196,6 +197,11 @@ h1 {
   padding: 0 20px;
 }
 
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.74;
+}
+
 .search-row {
   min-height: 48px;
   gap: 10px;
@@ -351,7 +357,10 @@ h1 {
 .call-button {
   width: 46px;
   flex: 0 0 46px;
+  display: grid;
+  place-items: center;
   font-size: 1.05rem;
+  text-decoration: none;
 }
 
 .call-button:disabled {

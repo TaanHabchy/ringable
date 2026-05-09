@@ -1,72 +1,59 @@
-const friends = [
+const ringableUsers = [
   {
     id: 1,
     name: "Maya Haddad",
+    phone: "+15550101001",
+    email: "maya@example.com",
     status: "available",
     note: "Free for a quick catch-up",
-    favorite: true,
     color: "#2f8f68",
   },
   {
     id: 2,
     name: "Andre Wallace",
+    phone: "+15550101002",
+    email: "andre@example.com",
     status: "available",
     note: "Walking home",
-    favorite: false,
     color: "#3a78aa",
   },
   {
     id: 3,
     name: "Lena Park",
+    phone: "+15550101003",
+    email: "lena@example.com",
     status: "unavailable",
     note: "In focus mode",
-    favorite: true,
     color: "#e86f55",
   },
   {
     id: 4,
     name: "Omar Saleh",
+    phone: "+15550101004",
+    email: "omar@example.com",
     status: "available",
     note: "Open until 4:30",
-    favorite: true,
     color: "#d79a2b",
-  },
-  {
-    id: 5,
-    name: "Nina Brooks",
-    status: "unavailable",
-    note: "At work",
-    favorite: false,
-    color: "#7a6fb0",
-  },
-  {
-    id: 6,
-    name: "Chris Morgan",
-    status: "available",
-    note: "Coffee break",
-    favorite: false,
-    color: "#576f72",
   },
 ];
 
 const state = {
-  filter: "available",
-  query: "",
   synced: false,
+  syncing: false,
+  selectedContacts: [],
+  friends: [],
   userAvailable: true,
 };
 
 const friendList = document.querySelector("#friendList");
 const friendCount = document.querySelector("#friendCount");
 const listTitle = document.querySelector("#listTitle");
-const searchInput = document.querySelector("#searchInput");
 const statusToggle = document.querySelector("#statusToggle");
 const statusCopy = document.querySelector("#statusCopy");
 const statusPanel = document.querySelector(".status-panel");
 const syncPanel = document.querySelector("#syncPanel");
 const syncButton = document.querySelector("#syncButton");
-const settingsButton = document.querySelector("#settingsButton");
-const settingsDialog = document.querySelector("#settingsDialog");
+const syncCopy = document.querySelector("#syncCopy");
 
 function initials(name) {
   return name
@@ -77,31 +64,94 @@ function initials(name) {
     .toUpperCase();
 }
 
-function filteredFriends() {
-  return friends.filter((friend) => {
-    const matchesQuery = friend.name.toLowerCase().includes(state.query.toLowerCase());
-    const matchesFilter =
-      state.filter === "all" ||
-      (state.filter === "available" && friend.status === "available") ||
-      (state.filter === "favorites" && friend.favorite);
+function normalizePhone(value) {
+  return String(value || "").replace(/[^\d+]/g, "");
+}
 
-    return matchesQuery && matchesFilter;
+function normalizeEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function contactValues(contact, field) {
+  const value = contact[field];
+  if (!value) return [];
+
+  return Array.isArray(value) ? value : [value];
+}
+
+function matchRingableUsers(contacts) {
+  const selectedPhones = new Set();
+  const selectedEmails = new Set();
+
+  contacts.forEach((contact) => {
+    contactValues(contact, "tel")
+      .map(normalizePhone)
+      .filter(Boolean)
+      .forEach((phone) => selectedPhones.add(phone));
+
+    contactValues(contact, "email")
+      .map(normalizeEmail)
+      .filter(Boolean)
+      .forEach((email) => selectedEmails.add(email));
+  });
+
+  return ringableUsers.filter((user) => {
+    return selectedPhones.has(normalizePhone(user.phone)) || selectedEmails.has(normalizeEmail(user.email));
   });
 }
 
-function setListTitle() {
-  const titles = {
-    available: "Available now",
-    favorites: "Favorite friends",
-    all: "All matched contacts",
-  };
+function setSyncMessage(message) {
+  syncCopy.textContent = message;
+}
 
-  listTitle.textContent = titles[state.filter];
+function setSyncing(isSyncing) {
+  state.syncing = isSyncing;
+  syncButton.disabled = isSyncing;
+  syncButton.textContent = isSyncing ? "Syncing" : "Sync";
+}
+
+async function pickContacts() {
+  if (!("contacts" in navigator) || typeof navigator.contacts.select !== "function") {
+    throw new Error("unsupported");
+  }
+
+  const supportedProperties =
+    typeof navigator.contacts.getProperties === "function"
+      ? await navigator.contacts.getProperties()
+      : ["name", "tel", "email"];
+  const properties = ["name", "tel", "email"].filter((property) => supportedProperties.includes(property));
+
+  if (properties.length === 0) {
+    throw new Error("unsupported");
+  }
+
+  return navigator.contacts.select(properties, { multiple: true });
+}
+
+async function syncContacts() {
+  setSyncing(true);
+  setSyncMessage("Choose contacts to match with Ringable.");
+
+  try {
+    const contacts = await pickContacts();
+    state.selectedContacts = contacts;
+    state.friends = matchRingableUsers(contacts);
+    state.synced = true;
+    syncPanel.classList.add("synced");
+    renderFriends();
+  } catch (error) {
+    if (error.name === "AbortError") {
+      setSyncMessage("Contact sync was cancelled.");
+    } else {
+      setSyncMessage("This browser cannot read contacts. Try Chrome on Android, or move this prototype to a native wrapper.");
+    }
+  } finally {
+    setSyncing(false);
+  }
 }
 
 function renderFriends() {
-  const visibleFriends = filteredFriends();
-  setListTitle();
+  listTitle.textContent = "Available now";
 
   if (!state.synced) {
     friendCount.textContent = 0;
@@ -109,37 +159,38 @@ function renderFriends() {
     return;
   }
 
-  friendCount.textContent = visibleFriends.length;
+  const availableFriends = state.friends.filter((friend) => friend.status === "available");
+  friendCount.textContent = availableFriends.length;
 
-  if (visibleFriends.length === 0) {
-    friendList.innerHTML = '<p class="empty-state">No friends match this view right now.</p>';
+  if (state.friends.length === 0) {
+    friendList.innerHTML = '<p class="empty-state">No selected contacts are on Ringable yet.</p>';
     return;
   }
 
-  friendList.innerHTML = visibleFriends
-    .map((friend) => {
-      const available = friend.status === "available";
-      const favoriteLabel = friend.favorite ? "Remove favorite" : "Add favorite";
-      const callLabel = available ? `Call ${friend.name}` : `${friend.name} is unavailable`;
+  if (availableFriends.length === 0) {
+    friendList.innerHTML = '<p class="empty-state">None of your Ringable contacts are available right now.</p>';
+    return;
+  }
 
-      return `
-        <article class="friend-card">
-          <div class="avatar" style="background:${friend.color}">${initials(friend.name)}</div>
-          <div class="friend-main">
-            <p class="friend-name">${friend.name}</p>
-            <p class="friend-meta">
-              <span class="dot ${available ? "available" : "busy"}"></span>
-              <span>${friend.note}</span>
-            </p>
-          </div>
-          <button class="favorite-button ${friend.favorite ? "active" : ""}" data-favorite="${friend.id}" aria-label="${favoriteLabel}">
-            ★
-          </button>
-          <button class="call-button" ${available ? "" : "disabled"} aria-label="${callLabel}">
-            ☎
-          </button>
-        </article>
-      `;
+  friendList.innerHTML = availableFriends
+    .map((friend) => {
+      const phoneHref = "tel:" + normalizePhone(friend.phone);
+
+      return [
+        '<article class="friend-card">',
+        '<div class="avatar" style="background:' + friend.color + '">' + initials(friend.name) + "</div>",
+        '<div class="friend-main">',
+        '<p class="friend-name">' + friend.name + "</p>",
+        '<p class="friend-meta">',
+        '<span class="dot available"></span>',
+        "<span>" + friend.note + "</span>",
+        "</p>",
+        "</div>",
+        '<a class="call-button" href="' + phoneHref + '" aria-label="Call ' + friend.name + '">',
+        "☎",
+        "</a>",
+        "</article>",
+      ].join("");
     })
     .join("");
 }
@@ -150,44 +201,12 @@ function renderStatus() {
   statusToggle.checked = state.userAvailable;
 }
 
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelector(".tab.active").classList.remove("active");
-    tab.classList.add("active");
-    state.filter = tab.dataset.filter;
-    renderFriends();
-  });
-});
-
-searchInput.addEventListener("input", (event) => {
-  state.query = event.target.value;
-  renderFriends();
-});
-
 statusToggle.addEventListener("change", (event) => {
   state.userAvailable = event.target.checked;
   renderStatus();
 });
 
-syncButton.addEventListener("click", () => {
-  state.synced = true;
-  syncPanel.classList.add("synced");
-  renderFriends();
-});
-
-friendList.addEventListener("click", (event) => {
-  const favoriteButton = event.target.closest("[data-favorite]");
-
-  if (!favoriteButton) return;
-
-  const friend = friends.find((item) => item.id === Number(favoriteButton.dataset.favorite));
-  friend.favorite = !friend.favorite;
-  renderFriends();
-});
-
-settingsButton.addEventListener("click", () => {
-  settingsDialog.showModal();
-});
+syncButton.addEventListener("click", syncContacts);
 
 renderStatus();
 renderFriends();
